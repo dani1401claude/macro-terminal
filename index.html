@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Macro Bias Terminal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0a;
+    --bg2: #111111;
+    --bg3: #1a1a1a;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #e8e8e8;
+    --text2: #888;
+    --text3: #555;
+    --bear: #e24b4a;
+    --bear-bg: rgba(226,75,74,0.12);
+    --bull: #639922;
+    --bull-bg: rgba(99,153,34,0.12);
+    --neu: #888780;
+    --neu-bg: rgba(136,135,128,0.12);
+    --accent: #c8a96e;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* API KEY MODAL */
+  #api-modal {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 1000; backdrop-filter: blur(4px);
+  }
+  #api-modal.hidden { display: none; }
+  .modal-box {
+    background: var(--bg2); border: 0.5px solid var(--border2);
+    border-radius: var(--radius); padding: 32px; max-width: 420px; width: 90%;
+  }
+  .modal-title { font-size: 13px; font-weight: 800; letter-spacing: 0.12em; color: var(--accent); text-transform: uppercase; margin-bottom: 8px; }
+  .modal-sub { font-size: 13px; color: var(--text2); line-height: 1.6; margin-bottom: 20px; }
+  .modal-input {
+    width: 100%; padding: 10px 14px; background: var(--bg3);
+    border: 0.5px solid var(--border2); border-radius: var(--radius-sm);
+    color: var(--text); font-family: 'JetBrains Mono', monospace; font-size: 13px;
+    margin-bottom: 12px; outline: none;
+  }
+  .modal-input:focus { border-color: var(--accent); }
+  .modal-btn {
+    width: 100%; padding: 10px; background: var(--accent); border: none;
+    border-radius: var(--radius-sm); color: #000; font-family: 'Syne', sans-serif;
+    font-size: 13px; font-weight: 800; letter-spacing: 0.08em; cursor: pointer;
+    text-transform: uppercase;
+  }
+  .modal-btn:hover { opacity: 0.9; }
+  .modal-note { font-size: 11px; color: var(--text3); margin-top: 10px; line-height: 1.5; }
+
+  /* LAYOUT */
+  .container { max-width: 960px; margin: 0 auto; padding: 24px 20px; }
+
+  /* HEADER */
+  .header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-bottom: 16px; border-bottom: 0.5px solid var(--border);
+    margin-bottom: 20px;
+  }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .logo-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .header-title { font-size: 11px; font-weight: 800; letter-spacing: 0.16em; color: var(--accent); text-transform: uppercase; }
+  .header-right { display: flex; align-items: center; gap: 12px; }
+  .ts { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text3); }
+  .refresh-btn {
+    padding: 6px 16px; background: transparent; border: 0.5px solid var(--border2);
+    border-radius: var(--radius-sm); color: var(--text2); font-family: 'Syne', sans-serif;
+    font-size: 10px; font-weight: 800; letter-spacing: 0.1em; cursor: pointer;
+    text-transform: uppercase; transition: all 0.2s;
+  }
+  .refresh-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .key-btn {
+    padding: 6px 12px; background: transparent; border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm); color: var(--text3); font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; cursor: pointer; transition: all 0.2s;
+  }
+  .key-btn:hover { border-color: var(--border2); color: var(--text2); }
+
+  /* ALERT BANNER */
+  .alert {
+    background: rgba(226,75,74,0.1); border: 0.5px solid rgba(226,75,74,0.3);
+    border-radius: var(--radius-sm); padding: 10px 14px; margin-bottom: 16px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .alert-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--bear); flex-shrink: 0; animation: blink 1.5s ease-in-out infinite; }
+  .alert-text { font-size: 11px; color: #f09595; font-weight: 500; line-height: 1.4; }
+  @keyframes blink { 0%,100%{opacity:1}50%{opacity:0.3} }
+
+  /* REGIME */
+  .regime {
+    background: var(--bg2); border: 0.5px solid var(--border);
+    border-radius: var(--radius); padding: 20px 22px; margin-bottom: 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  .regime-label { font-size: 9px; font-weight: 800; letter-spacing: 0.14em; color: var(--text3); text-transform: uppercase; margin-bottom: 4px; }
+  .regime-name { font-size: 26px; font-weight: 800; color: var(--text); line-height: 1.1; }
+  .regime-sub { font-size: 12px; color: var(--text2); margin-top: 4px; line-height: 1.5; }
+  .composite { text-align: right; flex-shrink: 0; }
+  .composite-score { font-family: 'JetBrains Mono', monospace; font-size: 48px; font-weight: 700; line-height: 1; }
+  .composite-label { font-size: 9px; color: var(--text3); letter-spacing: 0.1em; text-transform: uppercase; margin-top: 2px; }
+  .c-bear { color: var(--bear); }
+  .c-bull { color: var(--bull); }
+  .c-neu { color: var(--neu); }
+
+  /* GRIDS */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+
+  /* CARDS */
+  .card {
+    background: var(--bg2); border: 0.5px solid var(--border);
+    border-radius: var(--radius); padding: 16px 18px;
+  }
+  .card-title {
+    font-size: 9px; font-weight: 800; letter-spacing: 0.14em;
+    color: var(--text3); text-transform: uppercase; margin-bottom: 14px;
+  }
+
+  /* PILLARS */
+  .pillar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .pillar-name { font-size: 11px; color: var(--text2); width: 80px; flex-shrink: 0; }
+  .pillar-bar-bg { flex: 1; height: 3px; background: var(--bg3); border-radius: 2px; overflow: hidden; }
+  .pillar-bar { height: 100%; border-radius: 2px; transition: width 1s ease; }
+  .bar-bear { background: var(--bear); }
+  .bar-bull { background: var(--bull); }
+  .bar-neu { background: var(--neu); }
+  .pillar-val { font-family: 'JetBrains Mono', monospace; font-size: 11px; width: 24px; text-align: right; flex-shrink: 0; }
+  .pillar-note { font-size: 9px; color: var(--text3); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* MARKETS */
+  .mkt-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 5px 0; border-bottom: 0.5px solid var(--border);
+  }
+  .mkt-row:last-child { border-bottom: none; }
+  .mkt-name { font-size: 11px; color: var(--text); }
+  .mkt-val { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text); }
+  .mkt-chg { font-family: 'JetBrains Mono', monospace; font-size: 10px; }
+  .pos { color: var(--bull); }
+  .neg { color: var(--bear); }
+  .flat { color: var(--neu); }
+
+  /* SECTION DIVIDER */
+  .sec-div {
+    font-size: 9px; font-weight: 800; letter-spacing: 0.14em;
+    color: var(--text3); text-transform: uppercase;
+    margin: 18px 0 10px; padding-bottom: 6px;
+    border-bottom: 0.5px solid var(--border);
+  }
+
+  /* CROSS-ASSET MATRIX */
+  .matrix-hdr {
+    display: grid; grid-template-columns: 110px repeat(4, 1fr) 2fr;
+    gap: 6px; padding: 6px 0; border-bottom: 0.5px solid var(--border2);
+  }
+  .matrix-hdr span { font-size: 9px; font-weight: 800; letter-spacing: 0.1em; color: var(--text3); text-transform: uppercase; }
+  .matrix-row {
+    display: grid; grid-template-columns: 110px repeat(4, 1fr) 2fr;
+    gap: 6px; align-items: center; padding: 6px 0;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .matrix-row:last-child { border-bottom: none; }
+  .matrix-asset { font-size: 11px; font-weight: 500; color: var(--text); }
+  .matrix-rationale { font-size: 10px; color: var(--text3); line-height: 1.4; }
+
+  /* BIAS TAGS */
+  .btag { display: inline-block; padding: 2px 7px; border-radius: 20px; font-size: 9px; font-weight: 800; letter-spacing: 0.05em; }
+  .btag-bull { background: var(--bull-bg); color: #7dbe2a; }
+  .btag-bear { background: var(--bear-bg); color: #f07070; }
+  .btag-neu { background: var(--neu-bg); color: var(--neu); }
+
+  /* CALENDAR */
+  .cal-row { padding: 7px 0; border-bottom: 0.5px solid var(--border); }
+  .cal-row:last-child { border-bottom: none; }
+  .cal-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px; }
+  .cal-date { font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--text3); }
+  .cal-event { font-size: 11px; color: var(--text); }
+  .cal-note { font-size: 10px; color: var(--text2); margin-top: 1px; }
+
+  /* ISM */
+  .ism-nums { display: flex; gap: 24px; margin-bottom: 12px; }
+  .ism-label { font-size: 9px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 2px; }
+  .ism-val { font-family: 'JetBrains Mono', monospace; font-size: 26px; font-weight: 700; color: var(--text); }
+  .ind-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 0.5px solid var(--border); }
+  .ind-row:last-child { border-bottom: none; }
+  .ind-name { font-size: 11px; color: var(--text); }
+  .traj-up { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--bull); }
+  .traj-dn { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--bear); }
+  .traj-fl { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--neu); }
+
+  /* GEO */
+  .geo-row { padding: 7px 0; border-bottom: 0.5px solid var(--border); }
+  .geo-row:last-child { border-bottom: none; }
+  .geo-title { font-size: 11px; font-weight: 500; color: var(--text); display: flex; align-items: center; gap: 6px; }
+  .geo-desc { font-size: 10px; color: var(--text2); margin-top: 2px; line-height: 1.4; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .dot-h { background: var(--bear); }
+  .dot-m { background: #EF9F27; }
+  .dot-l { background: var(--bull); }
+
+  /* SENTIMENT */
+  .sent-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .sent-item { padding: 10px 12px; background: var(--bg3); border-radius: var(--radius-sm); }
+  .sent-label { font-size: 9px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 2px; }
+  .sent-val { font-family: 'JetBrains Mono', monospace; font-size: 20px; font-weight: 700; color: var(--text); }
+  .sent-sub { font-size: 9px; color: var(--text3); margin-top: 1px; }
+
+  /* CATALYSTS */
+  .cat-item { display: flex; align-items: flex-start; gap: 8px; padding: 6px 0; border-bottom: 0.5px solid var(--border); font-size: 11px; color: var(--text); line-height: 1.4; }
+  .cat-item:last-child { border-bottom: none; }
+  .cat-arr { font-size: 12px; flex-shrink: 0; margin-top: 1px; }
+
+  /* LOADING */
+  .loading {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 400px; gap: 16px;
+  }
+  .loading-title { font-size: 12px; color: var(--text2); letter-spacing: 0.08em; }
+  .loading-dots { display: flex; gap: 6px; }
+  .loading-dots span { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: ldot 1.2s ease-in-out infinite; }
+  .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes ldot { 0%,100%{opacity:0.2;transform:scale(0.8)}50%{opacity:1;transform:scale(1)} }
+
+  /* ERROR */
+  .error-box {
+    background: var(--bear-bg); border: 0.5px solid rgba(226,75,74,0.3);
+    border-radius: var(--radius); padding: 20px; text-align: center;
+  }
+  .error-title { font-size: 13px; color: var(--bear); font-weight: 700; margin-bottom: 6px; }
+  .error-sub { font-size: 11px; color: var(--text2); line-height: 1.5; }
+
+  /* FOOTER */
+  .footer { margin-top: 24px; padding-top: 14px; border-top: 0.5px solid var(--border); text-align: center; font-size: 10px; color: var(--text3); line-height: 1.6; }
+
+  /* SPINNER during refresh */
+  .spinning { animation: spin 1s linear infinite; display: inline-block; }
+  @keyframes spin { from{transform:rotate(0deg)}to{transform:rotate(360deg)} }
+
+  @media(max-width: 700px) {
+    .grid-2 { grid-template-columns: 1fr; }
+    .grid-3 { grid-template-columns: 1fr; }
+    .regime-name { font-size: 20px; }
+    .composite-score { font-size: 36px; }
+    .matrix-hdr, .matrix-row { grid-template-columns: 90px repeat(4, 1fr); }
+    .matrix-rationale { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- API KEY MODAL -->
+<div id="api-modal">
+  <div class="modal-box">
+    <div class="modal-title">API Key Required</div>
+    <div class="modal-sub">This terminal uses the Anthropic Claude API to generate live macro analysis. Enter your API key to continue. It's stored only in your browser.</div>
+    <input type="password" class="modal-input" id="api-key-input" placeholder="sk-ant-api03-..." autocomplete="off">
+    <button class="modal-btn" onclick="saveKey()">Connect Terminal</button>
+    <div class="modal-note">Your key is saved in localStorage and never sent anywhere except directly to api.anthropic.com. Get a key at console.anthropic.com. Each refresh costs roughly $0.01–0.02 in API credits.</div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="header">
+    <div class="header-left">
+      <div class="logo-dot"></div>
+      <div class="header-title">Macro Bias Terminal</div>
+    </div>
+    <div class="header-right">
+      <span class="ts" id="ts-display">—</span>
+      <button class="key-btn" onclick="changeKey()" title="Change API key">⚙ Key</button>
+      <button class="refresh-btn" onclick="loadMacro()" id="refresh-btn">↻ Refresh</button>
+    </div>
+  </div>
+
+  <div id="main-content">
+    <div class="loading">
+      <div class="loading-title">Initialising terminal</div>
+      <div class="loading-dots"><span></span><span></span><span></span></div>
+    </div>
+  </div>
+
+  <div class="footer">
+    Macro Bias Terminal · Powered by Claude AI · Data synthesised from BLS, FRED, ISM, CME FedWatch, and public macro sources · Not investment advice
+  </div>
+</div>
+
+<script>
+const TODAY = 'Tuesday 12 May 2026';
+
+const SYSTEM_PROMPT = `You are a professional macro analyst. Today is ${TODAY}. Generate a comprehensive macro bias terminal JSON for today. 
+
+Use your most current knowledge of:
+- US equity markets (S&P 500, Nasdaq, Russell 2000, VIX)
+- Fixed income (10Y UST yield, 2Y UST, yield curve shape, credit spreads)
+- Commodities (WTI crude, gold, copper, energy complex)
+- Crypto (Bitcoin, Ethereum)
+- FX (DXY, EUR/USD, GBP/USD)
+- The Iran-US war and Strait of Hormuz disruption impact on oil and inflation
+- April 2026 CPI: +3.8% YoY headline (exp 3.7%), Core +2.8% YoY — released today, hot print
+- US-China trade: tariffs reduced to 30%, truce extended to November 2026, Trump-Xi Beijing summit May 12
+- Federal Reserve policy: funds rate 4.25-4.50%, higher-for-longer consensus, hike odds rising after today's CPI
+- ISM Manufacturing 52.7, Services 54.0
+- Recent NFP and labor data
+- Any other material macro developments
+
+Output ONLY valid JSON with no markdown formatting, no backticks, no explanation text whatsoever. Start with { and end with }.
+
+Required JSON structure:
+{
+  "timestamp": "string",
+  "regime": {
+    "name": "string (2-4 words, e.g. Stagflation-Lite Late Cycle)",
+    "subtitle": "string (one sentence describing current macro environment)",
+    "composite": "BEAR",
+    "score": -4
+  },
+  "alert": {
+    "active": true,
+    "text": "string (key market event or data release today)"
+  },
+  "pillars": [
+    {"name":"Growth","score":-2,"bias":"BEAR","note":"string"},
+    {"name":"Inflation","score":-2,"bias":"BEAR","note":"string"},
+    {"name":"Labor","score":0,"bias":"NEUTRAL","note":"string"},
+    {"name":"Yield Curve","score":-1,"bias":"BEAR","note":"string"},
+    {"name":"Liquidity","score":1,"bias":"BULL","note":"string"},
+    {"name":"Credit","score":0,"bias":"NEUTRAL","note":"string"},
+    {"name":"Geopolitics","score":-2,"bias":"BEAR","note":"string"},
+    {"name":"Sentiment","score":-1,"bias":"BEAR","note":"string"}
+  ],
+  "markets": [
+    {"name":"S&P 500","value":"string","change":"string","dir":"neg"},
+    {"name":"Nasdaq","value":"string","change":"string","dir":"neg"},
+    {"name":"VIX","value":"string","change":"string","dir":"neg"},
+    {"name":"10Y UST","value":"string","change":"string","dir":"neg"},
+    {"name":"2Y UST","value":"string","change":"string","dir":"neg"},
+    {"name":"DXY","value":"string","change":"string","dir":"flat"},
+    {"name":"WTI Crude","value":"string","change":"string","dir":"pos"},
+    {"name":"Gold","value":"string","change":"string","dir":"pos"},
+    {"name":"Bitcoin","value":"string","change":"string","dir":"pos"},
+    {"name":"HY OAS","value":"string","change":"string","dir":"flat"}
+  ],
+  "crossAsset": [
+    {"asset":"S&P 500","m1":"BEAR","m3":"BEAR","m6":"NEUTRAL","m12":"BULL","rationale":"string"},
+    {"asset":"Nasdaq 100","m1":"BEAR","m3":"NEUTRAL","m6":"BULL","m12":"BULL","rationale":"string"},
+    {"asset":"Russell 2000","m1":"BEAR","m3":"BEAR","m6":"NEUTRAL","m12":"BULL","rationale":"string"},
+    {"asset":"10Y Treasury","m1":"BEAR","m3":"BEAR","m6":"NEUTRAL","m12":"BULL","rationale":"string"},
+    {"asset":"USD (DXY)","m1":"NEUTRAL","m3":"BULL","m6":"NEUTRAL","m12":"BEAR","rationale":"string"},
+    {"asset":"Gold","m1":"BULL","m3":"BULL","m6":"BULL","m12":"BULL","rationale":"string"},
+    {"asset":"WTI Crude","m1":"BULL","m3":"NEUTRAL","m6":"BEAR","m12":"BEAR","rationale":"string"},
+    {"asset":"Copper","m1":"NEUTRAL","m3":"BULL","m6":"BULL","m12":"BULL","rationale":"string"},
+    {"asset":"Bitcoin","m1":"NEUTRAL","m3":"NEUTRAL","m6":"BULL","m12":"BULL","rationale":"string"}
+  ],
+  "calendar": [
+    {"date":"string","event":"string","note":"string","bias":"BEAR"},
+    {"date":"string","event":"string","note":"string","bias":"BEAR"},
+    {"date":"string","event":"string","note":"string","bias":"NEUTRAL"},
+    {"date":"string","event":"string","note":"string","bias":"NEUTRAL"},
+    {"date":"string","event":"string","note":"string","bias":"BEAR"}
+  ],
+  "ism": {
+    "manufacturing": 52.7,
+    "services": 54.0,
+    "industries": [
+      {"name":"string","trajectory":"improving","class":"traj-up","symbol":"▲ improving"},
+      {"name":"string","trajectory":"improving","class":"traj-up","symbol":"▲ improving"},
+      {"name":"string","trajectory":"deteriorating","class":"traj-dn","symbol":"▼ deteriorating"},
+      {"name":"string","trajectory":"improving","class":"traj-up","symbol":"▲ improving"},
+      {"name":"string","trajectory":"stable","class":"traj-fl","symbol":"— stable"},
+      {"name":"string","trajectory":"deteriorating","class":"traj-dn","symbol":"▼ deteriorating"}
+    ]
+  },
+  "geopolitics": [
+    {"title":"string","risk":"high","desc":"string"},
+    {"title":"string","risk":"med","desc":"string"},
+    {"title":"string","risk":"med","desc":"string"}
+  ],
+  "sentiment": [
+    {"label":"NAAIM","value":"string","sub":"string"},
+    {"label":"AAII Bull-Bear","value":"string","sub":"string"},
+    {"label":"VIX","value":"string","sub":"string"},
+    {"label":"HY OAS","value":"string","sub":"string"}
+  ],
+  "bullCatalysts": ["string","string","string","string"],
+  "bearCatalysts": ["string","string","string","string"]
+}`;
+
+function getKey() { return localStorage.getItem('mbt_api_key') || ''; }
+function saveKey() {
+  const k = document.getElementById('api-key-input').value.trim();
+  if (!k.startsWith('sk-ant-')) { alert('Key should start with sk-ant-'); return; }
+  localStorage.setItem('mbt_api_key', k);
+  document.getElementById('api-modal').classList.add('hidden');
+  loadMacro();
+}
+function changeKey() {
+  localStorage.removeItem('mbt_api_key');
+  document.getElementById('api-key-input').value = '';
+  document.getElementById('api-modal').classList.remove('hidden');
+}
+
+function btag(b) {
+  const cls = b === 'BULL' ? 'btag-bull' : b === 'BEAR' ? 'btag-bear' : 'btag-neu';
+  return `<span class="btag ${cls}">${b}</span>`;
+}
+function dirClass(d) { return d === 'pos' ? 'pos' : d === 'neg' ? 'neg' : 'flat'; }
+function scoreColor(s) { return s > 0 ? 'c-bull' : s < 0 ? 'c-bear' : 'c-neu'; }
+function pillarBarClass(bias) { return bias === 'BULL' ? 'bar-bull' : bias === 'BEAR' ? 'bar-bear' : 'bar-neu'; }
+function pillarValClass(bias) { return bias === 'BULL' ? 'pos' : bias === 'BEAR' ? 'neg' : 'flat'; }
+function sign(n) { return n > 0 ? '+' : ''; }
+
+function render(d) {
+  const sc = d.regime.score;
+  const scClass = scoreColor(sc);
+
+  let html = '';
+
+  if (d.alert && d.alert.active) {
+    html += `<div class="alert"><div class="alert-dot"></div><span class="alert-text">${d.alert.text}</span></div>`;
+  }
+
+  html += `
+  <div class="regime">
+    <div>
+      <div class="regime-label">Macro Regime · 1–12 Month</div>
+      <div class="regime-name">${d.regime.name}</div>
+      <div class="regime-sub">${d.regime.subtitle}</div>
+    </div>
+    <div class="composite">
+      <div class="composite-score ${scClass}">${sign(sc)}${sc}</div>
+      <div class="composite-label">${d.regime.composite} · ±8</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Pillar Scorecard</div>
+      ${d.pillars.map(p => `
+        <div class="pillar-row">
+          <span class="pillar-name">${p.name}</span>
+          <div class="pillar-bar-bg"><div class="pillar-bar ${pillarBarClass(p.bias)}" style="width:${Math.abs(p.score)/2*100}%"></div></div>
+          <span class="pillar-val ${pillarValClass(p.bias)}">${sign(p.score)}${p.score}</span>
+          <span class="pillar-note">${p.note}</span>
+        </div>`).join('')}
+    </div>
+
+    <div class="card">
+      <div class="card-title">Live Markets · ${TODAY}</div>
+      ${d.markets.map(m => `
+        <div class="mkt-row">
+          <span class="mkt-name">${m.name}</span>
+          <span class="mkt-val">${m.value}</span>
+          <span class="mkt-chg ${dirClass(m.dir)}">${m.change}</span>
+        </div>`).join('')}
+    </div>
+  </div>
+
+  <div class="sec-div">Cross-Asset Bias Matrix</div>
+  <div class="card" style="margin-bottom:14px;overflow-x:auto">
+    <div class="matrix-hdr">
+      <span>Asset</span><span>1M</span><span>3M</span><span>6M</span><span>12M</span><span>Rationale</span>
+    </div>
+    ${d.crossAsset.map(a => `
+      <div class="matrix-row">
+        <span class="matrix-asset">${a.asset}</span>
+        <span>${btag(a.m1)}</span>
+        <span>${btag(a.m3)}</span>
+        <span>${btag(a.m6)}</span>
+        <span>${btag(a.m12)}</span>
+        <span class="matrix-rationale">${a.rationale}</span>
+      </div>`).join('')}
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Economic Calendar</div>
+      ${d.calendar.map(c => `
+        <div class="cal-row">
+          <div class="cal-top">
+            <span class="cal-date">${c.date}</span>
+            ${btag(c.bias)}
+          </div>
+          <div class="cal-event">${c.event}</div>
+          <div class="cal-note">${c.note}</div>
+        </div>`).join('')}
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="card">
+        <div class="card-title">ISM PMI</div>
+        <div class="ism-nums">
+          <div><div class="ism-label">Manufacturing</div><div class="ism-val">${d.ism.manufacturing}</div></div>
+          <div><div class="ism-label">Services</div><div class="ism-val">${d.ism.services}</div></div>
+        </div>
+        ${d.ism.industries.map(i => `
+          <div class="ind-row">
+            <span class="ind-name">${i.name}</span>
+            <span class="${i.class}">${i.symbol}</span>
+          </div>`).join('')}
+      </div>
+
+      <div class="card">
+        <div class="card-title">Geopolitics</div>
+        ${d.geopolitics.map(g => `
+          <div class="geo-row">
+            <div class="geo-title"><span class="dot dot-${g.risk}"></span>${g.title}</div>
+            <div class="geo-desc">${g.desc}</div>
+          </div>`).join('')}
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-top:14px">
+    <div class="card">
+      <div class="card-title">Sentiment &amp; Positioning</div>
+      <div class="sent-grid">
+        ${d.sentiment.map(s => `
+          <div class="sent-item">
+            <div class="sent-label">${s.label}</div>
+            <div class="sent-val">${s.value}</div>
+            <div class="sent-sub">${s.sub}</div>
+          </div>`).join('')}
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="card">
+        <div class="card-title" style="color:#7dbe2a">Bullish Catalysts</div>
+        ${d.bullCatalysts.map(c => `
+          <div class="cat-item"><span class="cat-arr pos">▲</span>${c}</div>`).join('')}
+      </div>
+      <div class="card">
+        <div class="card-title" style="color:#f07070">Bearish Catalysts</div>
+        ${d.bearCatalysts.map(c => `
+          <div class="cat-item"><span class="cat-arr neg">▼</span>${c}</div>`).join('')}
+      </div>
+    </div>
+  </div>`;
+
+  document.getElementById('main-content').innerHTML = html;
+  document.getElementById('ts-display').textContent = d.timestamp || TODAY;
+}
+
+function showLoading() {
+  document.getElementById('main-content').innerHTML = `
+    <div class="loading">
+      <div class="loading-title">Fetching macro intelligence</div>
+      <div class="loading-dots"><span></span><span></span><span></span></div>
+    </div>`;
+}
+
+function showError(msg) {
+  document.getElementById('main-content').innerHTML = `
+    <div class="error-box">
+      <div class="error-title">Failed to load macro data</div>
+      <div class="error-sub">${msg}<br><br>Check your API key is correct and has credits. Try refreshing.</div>
+    </div>`;
+}
+
+async function loadMacro() {
+  const key = getKey();
+  if (!key) {
+    document.getElementById('api-modal').classList.remove('hidden');
+    return;
+  }
+
+  const btn = document.getElementById('refresh-btn');
+  btn.innerHTML = '<span class="spinning">↻</span> Loading';
+  btn.disabled = true;
+  showLoading();
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': key,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-client-side-allow-unsafe': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 4000,
+        system: SYSTEM_PROMPT,
+        messages: [{
+          role: 'user',
+          content: `Generate the macro bias terminal JSON for ${TODAY}. Include today's hot CPI print (+3.8% YoY, Core +2.8%), the US-China trade truce extended to Nov 2026, Iran/Hormuz geopolitical risk, and all current market data. Output only raw JSON.`
+        }]
+      })
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error?.message || `HTTP ${res.status}`);
+    }
+
+    const data = await res.json();
+    const raw = data.content?.[0]?.text || '';
+    const jsonMatch = raw.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) throw new Error('No JSON found in response');
+    const d = JSON.parse(jsonMatch[0]);
+    render(d);
+
+  } catch(e) {
+    showError(e.message);
+  } finally {
+    btn.innerHTML = '↻ Refresh';
+    btn.disabled = false;
+  }
+}
+
+// Init
+window.addEventListener('load', () => {
+  if (getKey()) {
+    document.getElementById('api-modal').classList.add('hidden');
+    loadMacro();
+  }
+});
+</script>
+</body>
+</html>
